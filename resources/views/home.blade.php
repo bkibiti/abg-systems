@@ -218,17 +218,38 @@
 {{-- Row 2: monthly chart --}}
 <div class="col-12 mb-4">
     <div class="card dashboard-card">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Sales and expenses per month</h5>
-            <div class="card-tools text-body-secondary small">Last 12 months</div>
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                <h5 class="card-title mb-0">Sales and expenses per month</h5>
+                <div class="card-tools text-body-secondary small">Last 12 months</div>
+            </div>
+            <div class="text-end">
+                <div class="sec-net {{ $monthlyTrendNet >= 0 ? 'profit' : 'loss' }}">
+                    {{ $monthlyTrendNet >= 0 ? '▲' : '▼' }} TZS {{ formatAmount(abs($monthlyTrendNet)) }}
+                </div>
+                <div class="sec-net-caption">net {{ $monthlyTrendNet >= 0 ? 'profit' : 'loss' }} over 12 months</div>
+            </div>
         </div>
         <div class="card-body">
+            <div class="sec-legend-note">
+                <span><span class="sec-dot" style="background-color: var(--abg-profit)"></span>Profit month</span>
+                <span><span class="sec-dot" style="background-color: var(--abg-negative)"></span>Loss month</span>
+            </div>
             <div class="dashboard-chart">
                 <canvas id="sales-expenses-chart" aria-label="Line chart of monthly sales and expenses" role="img"></canvas>
+                <div class="sec-tooltip" id="sales-expenses-tooltip"></div>
             </div>
             <script type="application/json" id="sales-expenses-data">@json($monthlyTrend)</script>
 
-          
+            <button class="sec-table-toggle" id="sales-expenses-table-toggle" type="button" aria-expanded="false" aria-controls="sales-expenses-table">
+                <span id="sales-expenses-table-icon">▸</span> View as table
+            </button>
+            <table class="sec-data-table" id="sales-expenses-table">
+                <thead>
+                    <tr><th>Month</th><th>Sales</th><th>Expenses</th><th>Net</th></tr>
+                </thead>
+                <tbody id="sales-expenses-table-body"></tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -284,29 +305,6 @@
             @empty
                 <p class="text-body-secondary mb-0">No sales yet.</p>
             @endforelse
-
-            @if (count($salesByService['monthly']) > 0)
-                @php
-                    $mixAriaLabel = collect($salesByService['monthly'])->map(fn ($m) => $m['label'].' total TZS '.formatAmount($m['total']))->implode(', ');
-                @endphp
-                <div class="sbs-mix-label mt-4 mb-2">Mix by month</div>
-                <div class="sbs-mix" role="img" aria-label="Monthly sales mix by service: {{ $mixAriaLabel }}">
-                    @foreach ($salesByService['monthly'] as $month)
-                        <div class="sbs-mix-col">
-                            <div class="sbs-mix-bar" title="{{ $month['label'] }} &middot; TZS {{ formatAmount($month['total']) }}">
-                                @foreach ($month['segments'] as $segment)
-                                    @if ($segment['amount'] > 0)
-                                        <div class="sbs-mix-seg" style="height: {{ round($segment['share'], 2) }}%; background-color: {{ $segment['color'] }}"
-                                            title="{{ $segment['name'] }} &middot; {{ number_format($segment['share'], 1) }}%"></div>
-                                    @endif
-                                @endforeach
-                            </div>
-                            <div class="sbs-mix-month small text-body-secondary mt-1">{{ $month['label'] }}</div>
-                            <div class="sbs-mix-total small">{{ formatCompactAmount($month['total']) }}</div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
         </div>
     </div>
 </div>

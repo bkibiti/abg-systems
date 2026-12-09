@@ -74,7 +74,9 @@ input[type="month"] {
     --abg-text: #141414;
     --abg-muted: #5C5C5C;
 
-    --abg-sales: #2F6B8A;
+    /* Nudged from #2F6B8A: same hue, a touch more saturated so it clears the colour-blind-safety
+       chroma floor (validated with the dataviz skill's palette checker) instead of reading as grey. */
+    --abg-sales: #1A6FA0;
     --abg-expense: #E0874E;
     --abg-expense-track: #F7E6DA;
 
@@ -88,6 +90,7 @@ input[type="month"] {
 
     --abg-negative: #B42318;
     --abg-negative-on-dark: #F5B5B5;
+    --abg-profit: #0AAC23;
 
     /* Dashboard "Sales by service": fixed per-product colours, never by rank. Keep in sync with
        DashboardService::SERVICE_COLORS in app/Services/DashboardService.php. */
@@ -1383,50 +1386,169 @@ table.dataTable tbody tr:hover {
     white-space: nowrap;
 }
 
-.sbs-mix-label {
+/* ---- Dashboard: Sales vs expenses chart ---- */
+.sec-net {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.sec-net.profit {
+    color: var(--abg-profit);
+}
+
+.sec-net.loss {
+    color: var(--abg-negative);
+}
+
+.sec-net-caption {
+    font-size: 12px;
     color: var(--abg-muted);
-    font-size: 0.8rem;
+    margin-top: 2px;
+}
+
+.sec-legend-note {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--abg-muted);
+    margin-bottom: 10px;
+}
+
+.sec-legend-note .sec-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.sec-table-toggle {
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    color: var(--abg-gold-dark-text);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
 }
 
-.sbs-mix {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-    overflow-x: auto;
-    padding-top: 8px;
+.sec-table-toggle:hover {
+    color: var(--abg-gold-hover);
 }
 
-.sbs-mix-col {
-    flex: 1 0 36px;
-    min-width: 36px;
-    text-align: center;
-}
-
-.sbs-mix-bar {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    height: 96px;
-    border-radius: 6px;
-    overflow: hidden;
-    background-color: #F1EEE6;
-    gap: 2px;
-}
-
-.sbs-mix-seg {
+.sec-data-table {
     width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+    display: none;
 }
 
-.sbs-mix-month {
-    white-space: nowrap;
+.sec-data-table.open {
+    display: table;
 }
 
-.sbs-mix-total {
-    white-space: nowrap;
-    color: var(--abg-text);
+.sec-data-table th,
+.sec-data-table td {
+    padding: 7px 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--abg-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.sec-data-table th:first-child,
+.sec-data-table td:first-child {
+    text-align: left;
+    font-variant-numeric: normal;
+}
+
+.sec-data-table thead th {
+    color: var(--abg-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.sec-data-table td.net-pos {
+    color: var(--abg-profit);
+    font-weight: 600;
+}
+
+.sec-data-table td.net-neg {
+    color: var(--abg-negative);
+    font-weight: 600;
+}
+
+.sec-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--abg-text);
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    transition: opacity 0.08s ease;
+    z-index: 5;
+    min-width: 160px;
+}
+
+.sec-tooltip .sec-tt-month {
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.sec-tooltip .sec-tt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.sec-tooltip .sec-tt-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #D8D4CB;
+}
+
+.sec-tooltip .sec-tt-line {
+    display: inline-block;
+    width: 14px;
+    height: 0;
+    border-top: 2px solid;
+}
+
+.sec-tooltip .sec-tt-dashed {
+    border-top-style: dashed;
+}
+
+.sec-tooltip .sec-tt-val {
+    font-weight: 700;
+}
+
+.sec-tooltip hr {
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    margin: 6px 0;
+}
+
+.sec-tooltip .sec-tt-net-pos {
+    color: #7CE28B;
+}
+
+.sec-tooltip .sec-tt-net-neg {
+    color: var(--abg-negative-on-dark);
 }
 
 /* ---- Dashboard: Expenses by category ---- */

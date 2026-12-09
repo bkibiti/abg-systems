@@ -31,7 +31,7 @@ class DashboardService
     private const OTHER_COLOR = '#6E6E6E';
 
     /**
-     * @return array{total: float, salesCount: int, average: float, rows: list<array>, maxAmount: float, monthly: list<array>}
+     * @return array{total: float, salesCount: int, average: float, rows: list<array>, maxAmount: float}
      */
     public function salesByService(
         CarbonImmutable $start,
@@ -92,7 +92,6 @@ class DashboardService
             'average' => $totalRows > 0 ? $totalAmount / $totalRows : 0.0,
             'rows' => $rows->all(),
             'maxAmount' => (float) $rows->max('amount'),
-            'monthly' => $this->salesMixByMonth($start, $end),
         ];
     }
 
@@ -194,75 +193,6 @@ class DashboardService
         }
 
         return self::SERVICE_COLORS[$name] ?? self::OTHER_COLOR;
-    }
-
-    /**
-     * Each calendar month in [$start, $end): the month's total sales, and a 100%-stacked
-     * breakdown into the fixed services plus one lumped "Items" segment for everything else.
-     *
-     * @return list<array{label: string, total: float, segments: list<array{name: string, color: string, amount: float, share: float}>}>
-     */
-    private function salesMixByMonth(CarbonImmutable $start, CarbonImmutable $end): array
-    {
-        $monthTotals = DB::table('sales')
-            ->where('created_at', '>=', $start)
-            ->where('created_at', '<', $end)
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month_key, SUM(quantity * selling_price) as total")
-            ->groupBy('month_key')
-            ->get()
-            ->keyBy('month_key');
-
-        $serviceTotals = DB::table('sales')
-            ->join('stock', 'stock.id', '=', 'sales.stock_id')
-            ->where('stock.type', Stock::TYPE_SERVICE)
-            ->where('sales.created_at', '>=', $start)
-            ->where('sales.created_at', '<', $end)
-            ->selectRaw("DATE_FORMAT(sales.created_at, '%Y-%m') as month_key, stock.name as service_name, SUM(sales.quantity * sales.selling_price) as amount")
-            ->groupBy('month_key', 'stock.name')
-            ->get()
-            ->groupBy('month_key');
-
-        $cursor = $start->startOfMonth();
-        $lastMonth = $end->subDay()->startOfMonth();
-        $months = [];
-
-        while ($cursor->lessThanOrEqualTo($lastMonth)) {
-            $key = $cursor->format('Y-m');
-            $monthTotal = (float) ($monthTotals[$key]->total ?? 0);
-            $servicesThisMonth = ($serviceTotals[$key] ?? collect())->keyBy('service_name');
-
-            $segments = [];
-            $accountedFor = 0.0;
-
-            foreach (self::SERVICE_COLORS as $serviceName => $color) {
-                $amount = (float) ($servicesThisMonth[$serviceName]->amount ?? 0);
-                $accountedFor += $amount;
-                $segments[] = [
-                    'name' => $serviceName,
-                    'color' => $color,
-                    'amount' => $amount,
-                    'share' => $monthTotal > 0 ? $amount / $monthTotal * 100 : 0.0,
-                ];
-            }
-
-            $itemsAmount = max(0.0, $monthTotal - $accountedFor);
-            $segments[] = [
-                'name' => 'Items',
-                'color' => self::OTHER_COLOR,
-                'amount' => $itemsAmount,
-                'share' => $monthTotal > 0 ? $itemsAmount / $monthTotal * 100 : 0.0,
-            ];
-
-            $months[] = [
-                'label' => $cursor->format('M y'),
-                'total' => $monthTotal,
-                'segments' => $segments,
-            ];
-
-            $cursor = $cursor->addMonth();
-        }
-
-        return $months;
     }
 
     /**

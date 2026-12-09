@@ -81,6 +81,7 @@ class HomeController extends Controller
         $comparisonLabel = $range['comparisonLabel'];
 
         $monthlyTrend = $this->monthlyTrend($today);
+        $monthlyTrendNet = array_sum(array_map(fn (array $month) => $month['total'] - $month['expenses'], $monthlyTrend));
         $periodMonths = match ($period) {
             '12m' => 12,
             '6m' => 6,
@@ -114,6 +115,7 @@ class HomeController extends Controller
             'keyFigures',
             'comparisonLabel',
             'monthlyTrend',
+            'monthlyTrendNet',
             'salesByService',
             'expensesByCategory',
             'cashAvailable',
