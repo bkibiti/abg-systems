@@ -188,6 +188,31 @@ body,
     margin-right: 4px;
 }
 
+/* User dropdown: header uses the brand black/gold instead of Bootstrap's blue text-bg-primary */
+.app-header .user-menu .user-header {
+    background-color: var(--abg-black) !important;
+    color: #FFFFFF !important;
+}
+
+.app-header .user-menu .user-header .bi {
+    color: var(--abg-gold);
+}
+
+.app-header .user-menu .user-header small {
+    color: var(--abg-gold);
+}
+
+.app-header .user-menu .user-body .btn-primary {
+    background-color: var(--abg-gold);
+    border-color: var(--abg-gold);
+    color: var(--abg-black);
+}
+
+.app-header .user-menu .user-body .btn-primary:hover {
+    background-color: var(--abg-gold-hover);
+    border-color: var(--abg-gold-hover);
+}
+
 /* ---- Cards ---- */
 .card {
     background-color: var(--abg-card);
