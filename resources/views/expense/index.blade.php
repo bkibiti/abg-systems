@@ -125,9 +125,13 @@ Expense
 
                                     <a href="#">
                                         <button class="btn btn-info btn-sm" data-expense_description="{{$x->expense_description}}"
-                                            data-id="{{$x->id}}"   data-date="{{$x->created_at}}"  
+                                            data-id="{{$x->id}}"   data-date="{{$x->created_at}}"
                                             data-amount="{{$x->amount}}"    data-expense_category="{{$x->expense_category_id}}"
                                             type="button" data-bs-toggle="modal" data-bs-target="#edit">Edit</button>
+                                    </a>
+                                    <a href="#">
+                                        <button class="btn btn-danger btn-sm" data-id="{{$x->id}}"
+                                            type="button" data-bs-toggle="modal" data-bs-target="#deleteExpense">Delete</button>
                                     </a>
                                 </td>
 
@@ -164,6 +168,7 @@ Expense
 </div>
 
 @include("expense.edit")
+@include("expense.delete")
 
 
 @endsection
@@ -195,6 +200,12 @@ Expense
         modal.find('.modal-body #id').val(button.data('id'));
       });//end edit
 
+    $('#deleteExpense').on('show.bs.modal', function (event) {
+        var button = $(event.relatedTarget)
+        var modal = $(this)
+
+        modal.find('.modal-body #delete_expense_id').val(button.data('id'));
+      });//end delete
 
 
 </script>

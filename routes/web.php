@@ -105,6 +105,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('expense-management/record', [ExpenseController::class, 'create'])->name('expense.create');
     Route::post('expense-management/expenses', [ExpenseController::class, 'store'])->name('expense.store');
     Route::post('expense-management/expense-update', [ExpenseController::class, 'update'])->name('expense.update');
+    Route::post('expense-management/expense-delete', [ExpenseController::class, 'destroy'])->name('expense.destroy');
     Route::get('expense-management/expense-search', [ExpenseController::class, 'search'])->name('expense.search');
 
     // customers

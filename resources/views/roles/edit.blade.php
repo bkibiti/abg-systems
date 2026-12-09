@@ -54,35 +54,17 @@
         <div class="row mb-3">
             <label style="text-align: right;" class="col-md-2 col-form-label text-md-end">Permissions:<font color="red">*</font> </label>
             <div class="col-md-10">
-                    <div class="row mb-3">
-                            <div class="col-sm-2">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="check_all">
-                                        <label for="check_all" class="form-check-label">Check All</label>
-                                    </div>
-                            </div>
-                    </div>
+                @include('roles.permission_picker', ['permissionGroups' => $permissionGroups, 'selectedPermissions' => $selectedPermissions])
+            </div>
+        </div>
 
-                <div class="row mb-3">
-                    @foreach ($permissionsAll as $permission)
-                        <div class="col-sm-4">
-                                <div class="form-check">
-                                    <input class="form-check-input perm-checkbox" type="checkbox" name="permissions[]" id="{{$permission->id}}" value="{{$permission->id}}" @checked(in_array((int) $permission->id, $selectedPermissions, true))>
-                                    <label for="{{$permission->id}}" class="form-check-label"> {{$permission->name}}</label>
-                                </div>
-                        </div>
-                    @endforeach
+        <hr>
 
-                </div>
-                <hr>
-                <div class="row mb-3">
-                        <div class="col-sm-8"></div>
-                        <a href="{{route('roles.index')}}">
-                                <button type="button" class="btn btn-danger">Back</button>
-                        </a>
-                        <button type="submit" class="btn btn-primary">Update</button>
-                </div>
-
+        <div class="row">
+            <div class="col-md-2"></div>
+            <div class="col-md-10">
+                <button type="submit" class="btn btn-primary">Update</button>
+                <a href="{{route('roles.index')}}" class="btn btn-danger">Back</a>
             </div>
         </div>
 
@@ -97,40 +79,4 @@
 
 @push("page_scripts")
 @include('partials.notification')
-
-{{-- Plain JS (no jQuery) so "Check all" keeps working even if public/build assets drift. --}}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var checkAll = document.getElementById('check_all');
-    var checkboxes = document.querySelectorAll('.perm-checkbox');
-
-    if (!checkAll || checkboxes.length === 0) {
-        return;
-    }
-
-    function syncCheckAll() {
-        var checkedCount = 0;
-        checkboxes.forEach(function (checkbox) {
-            if (checkbox.checked) {
-                checkedCount++;
-            }
-        });
-        checkAll.checked = checkedCount === checkboxes.length;
-        checkAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
-    }
-
-    checkAll.addEventListener('change', function () {
-        checkboxes.forEach(function (checkbox) {
-            checkbox.checked = checkAll.checked;
-        });
-        checkAll.indeterminate = false;
-    });
-
-    checkboxes.forEach(function (checkbox) {
-        checkbox.addEventListener('change', syncCheckAll);
-    });
-
-    syncCheckAll();
-});
-</script>
 @endpush

@@ -216,6 +216,18 @@ class ExpenseController extends Controller
         return back();
     }
 
+    public function destroy(Request $request)
+    {
+        $expense = Expense::findOrFail($request->id);
+        $this->authorizeExpense($expense);
+
+        $expense->delete();
+
+        session()->flash('alert-danger', 'Expense deleted successfully!');
+
+        return back();
+    }
+
     public function search(Request $request)
     {
         return $this->index($request);
