@@ -49,9 +49,7 @@ Settings
                 @foreach($configurations as $setting)
                 <td>{{$setting->id}}</td>
                 <td>{{$setting->display_name}}</td>
-                @if($setting->id == 105)
-                <td> <img src="/logo/{{$setting->value}}" /></td>
-                @elseif($setting->id == 120)
+                @if($setting->id == 120)
                 <td>{{$setting->value.'%'}}</td>
                 @else
                 <td>{{$setting->value}}</td>
@@ -160,14 +158,6 @@ element.setAttribute("value",data[2]);
 element.setAttribute("name", "formdata");
 element.setAttribute("class", "form-control");
 element.setAttribute("placeholder", "Enter Slogan");
-document.getElementById("formInput").appendChild(element);
-    break;
-case 105:
-element.setAttribute("type","file");
-element.setAttribute("id","appended");
-element.setAttribute("name", "logo");
-element.setAttribute("class", "form-control");
-element.setAttribute("placeholder", "Select Logo to Upload");
 document.getElementById("formInput").appendChild(element);
     break;
 case 106:

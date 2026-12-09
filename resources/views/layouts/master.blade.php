@@ -1,8 +1,6 @@
 @php
     $businessName = getSettings('business_name');
     $businessName = $businessName === 'NA' || blank($businessName) ? config('app.name') : $businessName;
-    $logo = getSettings('logo');
-    $logoUrl = $logo !== 'NA' && filled($logo) && file_exists(public_path('logo/'.$logo)) ? asset('logo/'.$logo) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light" data-lte-color-mode="off">
@@ -180,11 +178,8 @@
         <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
             <div class="sidebar-brand">
                 <a href="{{ route('home') }}" class="brand-link">
-                    @if ($logoUrl)
-                        {{-- <img src="{{ $logoUrl }}" alt="{{ $businessName }}" class="brand-image opacity-75 shadow"> --}}
-                    @else
-                        <i class="bi bi-tools brand-image fs-4 text-warning"></i>
-                    @endif
+                    <img src="{{ asset('images/abg-logo.png') }}" alt="" class="brand-image rounded"
+                        style="width: 33px; height: 33px; object-fit: contain; opacity: 1; box-shadow: none;">
                     <span class="brand-text fw-light">{{ $businessName }}</span>
                 </a>
             </div>

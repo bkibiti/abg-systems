@@ -1,8 +1,6 @@
 @php
     $businessName = getSettings('business_name');
     $businessName = $businessName === 'NA' || blank($businessName) ? config('app.name') : $businessName;
-    $logo = getSettings('logo');
-    $logoUrl = $logo !== 'NA' && filled($logo) && file_exists(public_path('logo/'.$logo)) ? asset('logo/'.$logo) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light" data-lte-color-mode="off">
@@ -22,9 +20,6 @@
     <div class="login-box">
         <div class="login-logo">
             <a href="{{ url('/') }}">
-                @if ($logoUrl)
-                    <img src="{{ $logoUrl }}" alt="{{ $businessName }}" class="d-block mx-auto mb-2">
-                @endif
                 <b>{{ $businessName }}</b>
             </a>
         </div>

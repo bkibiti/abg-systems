@@ -31,7 +31,6 @@
 
     .dashboard-chart {
         position: relative;
-        height: 340px;
     }
 
     .dashboard-bar-track {
@@ -54,16 +53,192 @@
         width: 10px;
     }
 
-    .dashboard-period-switch .btn {
-        background-color: transparent;
-        border-color: var(--abg-input-border, #D8D4CB);
-        color: var(--abg-text, #141414);
+    .dashboard-chart {
+        height: 320px;
     }
 
-    .dashboard-period-switch .btn.active {
+    @media (max-width: 575.98px) {
+        .dashboard-chart {
+            height: 260px;
+        }
+    }
+
+    .dash-greeting {
+        font-size: 1.75rem;
+        font-weight: 800;
+    }
+
+    .dash-period {
+        background-color: #FFFFFF;
+        border: 1px solid var(--abg-border, #E7E3D9);
+        border-radius: 12px;
+        display: inline-flex;
+        padding: 4px;
+    }
+
+    .dash-period a {
+        align-items: center;
+        border-radius: 9px;
+        color: var(--abg-text, #141414);
+        display: inline-flex;
+        font-size: 0.875rem;
+        font-weight: 700;
+        min-height: 36px;
+        padding: 0 14px;
+        text-decoration: none;
+    }
+
+    .dash-period a.active {
         background-color: var(--abg-black, #0B0B0B);
-        border-color: var(--abg-black, #0B0B0B);
         color: #FFFFFF;
+    }
+
+    .dash-action {
+        align-items: center;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        font-weight: 800;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 18px;
+        text-decoration: none;
+    }
+
+    .dash-action-gold {
+        background-color: var(--abg-gold, #C9A13F);
+        color: #0B0B0B;
+    }
+
+    .dash-action-gold:hover {
+        background-color: var(--abg-gold-hover, #B8892B);
+        color: #0B0B0B;
+    }
+
+    .dash-action-black {
+        background-color: var(--abg-black, #0B0B0B);
+        color: #FFFFFF;
+    }
+
+    .dash-action-black:hover {
+        background-color: #2A2A2A;
+        color: #FFFFFF;
+    }
+
+    .dash-cash {
+        background-color: var(--abg-black, #0B0B0B);
+        border-radius: 12px;
+        color: #FFFFFF;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 20px;
+    }
+
+    .dash-cash-label {
+        color: #BDBDBD;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .dash-cash-amount {
+        color: var(--abg-gold, #C9A13F);
+        font-size: 2rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        line-height: 1.15;
+    }
+
+    .dash-cash-negative {
+        color: var(--abg-negative-on-dark, #F5B5B5);
+    }
+
+    .dash-cash-note {
+        color: #8C8C8C;
+        font-size: 0.8rem;
+        margin-top: auto;
+    }
+
+    .dash-kpi .dashboard-figure {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dash-up {
+        color: #1D6B62;
+    }
+
+    .dash-down {
+        color: var(--abg-negative, #B42318);
+    }
+
+    .dash-spark {
+        align-items: flex-end;
+        display: flex;
+        gap: 3px;
+        height: 34px;
+        padding-top: 12px;
+    }
+
+    .dash-spark span {
+        border-radius: 2px;
+        flex: 1;
+    }
+
+    .dash-legend {
+        color: var(--abg-muted, #5C5C5C);
+        display: flex;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+        gap: 18px;
+        margin-bottom: 8px;
+    }
+
+    .dash-legend > span {
+        align-items: center;
+        display: inline-flex;
+        gap: 6px;
+    }
+
+    .dash-legend-box {
+        border-radius: 3px;
+        display: inline-block;
+        height: 12px;
+        width: 12px;
+    }
+
+    .dash-legend-line {
+        background-color: var(--abg-black, #0B0B0B);
+        border-radius: 2px;
+        display: inline-block;
+        height: 3px;
+        width: 22px;
+    }
+
+    .dash-split {
+        border-radius: 7px;
+        display: flex;
+        height: 14px;
+        overflow: hidden;
+    }
+
+    .dash-svc-row {
+        align-items: center;
+        border-top: 1px solid #F1EEE6;
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 12px 1fr auto auto;
+        padding: 8px 0;
+    }
+
+    .dash-svc-row:first-of-type {
+        border-top: 0;
+    }
+
+    .dash-svc-amount {
+        font-variant-numeric: tabular-nums;
+        min-width: 120px;
+        text-align: right;
     }
 </style>
 @endsection
@@ -76,152 +251,86 @@
     $periodLabel = $periods[$period];
 @endphp
 
-<div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div class="text-body-secondary">{{ $today->format('l, j F Y') }}</div>
-    <div class="btn-group btn-group-sm dashboard-period-switch" role="group" aria-label="Dashboard period">
-        @foreach ($periods as $periodKey => $label)
-            <a href="{{ route('home', ['period' => $periodKey]) }}"
-                class="btn {{ $periodKey === $period ? 'active' : '' }}"
-                @if ($periodKey === $period) aria-current="page" @endif>{{ $label }}</a>
-        @endforeach
+<div class="col-12 d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="text-body-secondary">{{ $today->format('l, j F Y') }}</div>
+        <h1 class="dash-greeting d-none d-lg-block mb-0">{{ $greeting }}, {{ Str::before(Auth::user()->name, ' ') }}</h1>
     </div>
-</div>
-
-{{-- Phone home: overlapping cash card, quick actions, today's mixed feed --}}
-<div class="col-12 d-lg-none phone-home-block mb-4">
-    <div class="card phone-cash-card mb-3">
-        <div class="card-body">
-            <div class="phone-cash-label">Cash available</div>
-            <div class="phone-cash-amount {{ $cashAvailable['available'] < 0 ? 'phone-cash-amount-negative' : '' }}">
-                {{ $cashAvailable['available'] < 0 ? '-' : '' }}TZS {{ formatAmount(abs($cashAvailable['available'])) }}
-            </div>
-            <div class="phone-cash-tiles">
-                <div class="phone-cash-tile">
-                    <div class="phone-cash-tile-label">Sales today</div>
-                    <div class="phone-cash-tile-amount">TZS {{ formatAmount($salesToday) }}</div>
-                </div>
-                <div class="phone-cash-tile">
-                    <div class="phone-cash-tile-label">Expenses today</div>
-                    <div class="phone-cash-tile-amount">TZS {{ formatAmount($expensesToday) }}</div>
-                </div>
-            </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="dash-period" role="group" aria-label="Dashboard period">
+            @foreach ($periods as $periodKey => $label)
+                <a href="{{ route('home', ['period' => $periodKey]) }}"
+                    class="{{ $periodKey === $period ? 'active' : '' }}"
+                    @if ($periodKey === $period) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
         </div>
-    </div>
-
-    <div class="phone-quick-actions mb-4">
         @can('Point of Sales')
-            <a href="{{ route('sales.index') }}" class="phone-quick-action">
-                <span class="phone-quick-action-icon tint-gold-solid"><i class="bi bi-plus-lg"></i></span>
-                <span>New sale</span>
-            </a>
+            <a href="{{ route('sales.index') }}" class="dash-action dash-action-gold d-none d-lg-inline-flex"><i class="bi bi-plus-lg"></i> New sale</a>
         @endcan
         @can('Add Expenses')
-            <a href="{{ route('expense.create') }}" class="phone-quick-action">
-                <span class="phone-quick-action-icon tint-expense"><i class="bi bi-wallet2"></i></span>
-                <span>Expense</span>
-            </a>
+            <a href="{{ route('expense.create') }}" class="dash-action dash-action-black d-none d-lg-inline-flex"><i class="bi bi-plus-lg"></i> Expense</a>
         @endcan
-        @can('View Partnership')
-            <a href="{{ route('partnership.index') }}" class="phone-quick-action">
-                <span class="phone-quick-action-icon tint-indigo"><i class="bi bi-people-fill"></i></span>
-                <span>Partners</span>
-            </a>
-        @endcan
-        @can('View Reports')
-            <a href="{{ route('reports.index') }}" class="phone-quick-action">
-                <span class="phone-quick-action-icon tint-sales"><i class="bi bi-file-earmark-bar-graph"></i></span>
-                <span>Reports</span>
-            </a>
-        @endcan
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <div class="phone-section-title">Today</div>
-        @can('View Sales History')
-            <a href="{{ route('history.index') }}" class="staff-view-all">See all</a>
-        @endcan
-    </div>
-    <div class="card mb-3">
-        <div class="card-body py-2">
-            @forelse ($todayFeed as $row)
-                <div class="phone-feed-row">
-                    <span class="phone-feed-icon {{ $row['kind'] === 'sale' ? 'tint-sales' : 'tint-expense' }}">
-                        <i class="bi {{ $row['kind'] === 'sale' ? 'bi-cash-coin' : 'bi-wallet2' }}"></i>
-                    </span>
-                    <div class="phone-feed-main">
-                        <div class="phone-feed-title">{{ $row['title'] }}</div>
-                        <div class="phone-feed-sub">{{ $row['sub'] }}</div>
-                    </div>
-                    <div class="phone-feed-amount {{ $row['kind'] === 'sale' ? 'phone-feed-amount-sale' : 'phone-feed-amount-expense' }}">
-                        {{ $row['kind'] === 'sale' ? '+' : '-' }}{{ formatAmount($row['amount']) }}
-                    </div>
-                </div>
-            @empty
-                <p class="pos-muted mb-0">Nothing recorded today yet.</p>
-            @endforelse
-        </div>
-    </div>
-
-    <div class="phone-section-title mb-2">Full dashboard</div>
-</div>
-
-{{-- Row 1: cash available and key figures (desktop; also shown on phones below the summary above) --}}
-<div class="col-md-4 mb-4">
-    <div class="card dashboard-card h-100">
-        <div class="card-body">
-            <div class="dashboard-label">
-                <i class="bi bi-wallet2 me-1"></i>
-                Cash available
-            </div>
-            <div class="dashboard-figure {{ $cashAvailable['available'] < 0 ? 'text-danger' : '' }}">
-                {{ $cashAvailable['available'] < 0 ? '-' : '' }}{{ formatAmount(abs($cashAvailable['available'])) }}
-            </div>
-            <div class="small text-body-secondary">All time, up to today</div>
-        </div>
     </div>
 </div>
 
+{{-- Row 1: cash available and key figures (same on desktop and phones) --}}
+<div class="col-xl-3 col-md-6 mb-4">
+    <div class="dash-cash h-100">
+        <div class="dash-cash-label">Cash available</div>
+        <div class="dash-cash-amount {{ $cashAvailable['available'] < 0 ? 'dash-cash-negative' : '' }}">
+            {{ $cashAvailable['available'] < 0 ? '-' : '' }}TZS {{ formatAmount(abs($cashAvailable['available'])) }}
+        </div>
+        <div class="dash-cash-note">All time, up to today</div>
+    </div>
+</div>
 
 @foreach ($keyFigures as $figure)
     @php
-        if (is_null($figure['change']) || abs($figure['change']) < 0.05) {
-            $changeClass = 'text-body-secondary';
-        } elseif (! $figure['upIsGood']) {
+        if (is_null($figure['change']) || abs($figure['change']) < 0.05 || ! $figure['upIsGood']) {
             $changeClass = 'text-body-secondary';
         } else {
-            $changeClass = $figure['change'] > 0 ? 'text-success' : 'text-danger';
+            $changeClass = $figure['change'] > 0 ? 'dash-up' : 'dash-down';
         }
+        $sparkMax = max(array_map('abs', $figure['spark'])) ?: 1;
+        $sparkLast = count($figure['spark']) - 1;
     @endphp
-    <div class="col-md-4 mb-4">
-        <div class="card dashboard-card h-100">
-            <div class="card-body">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card dashboard-card dash-kpi h-100">
+            <div class="card-body d-flex flex-column">
                 <div class="dashboard-label">
-                    <span class="dashboard-dot" style="background-color: {{ $figure['title'] === 'Sales' ? 'var(--abg-sales)' : 'var(--abg-expense)' }}"></span>
+                    <span class="dashboard-dot" style="background-color: {{ $figure['color'] }}"></span>
                     {{ $figure['title'] }} · {{ $periodLabel }}
                 </div>
-                <div class="dashboard-figure">{{ formatAmount($figure['amount']) }}</div>
-                <div class="small {{ $changeClass }}">
+                <div class="dashboard-figure {{ $figure['amount'] < 0 ? 'text-danger' : '' }}">
+                    {{ $figure['amount'] < 0 ? '-' : '' }}{{ formatAmount(abs($figure['amount'])) }}
+                </div>
+                <div class="small fw-bold {{ $changeClass }}">
                     @if (is_null($figure['change']))
-                        No {{ strtolower($figure['title']) }} for {{ $comparisonLabel }} to compare
+                        Nothing to compare with {{ $comparisonLabel }}
                     @elseif (abs($figure['change']) < 0.05)
-                        No change vs {{ $comparisonLabel }} ({{ formatAmount($figure['previous']) }})
+                        No change vs {{ $comparisonLabel }}
                     @else
-                        {{ $figure['change'] > 0 ? '▲' : '▼' }} {{ number_format(abs($figure['change']), 1) }}%
-                        vs {{ $comparisonLabel }} ({{ formatAmount($figure['previous']) }})
+                        {{ $figure['change'] > 0 ? '▲' : '▼' }} {{ number_format(abs($figure['change']), 1) }}% vs {{ $comparisonLabel }}
                     @endif
+                </div>
+                <div class="small text-body-secondary">{{ $figure['note'] }}</div>
+                <div class="dash-spark mt-auto" aria-hidden="true" title="Last 12 months">
+                    @foreach ($figure['spark'] as $i => $value)
+                        <span style="height: {{ max(4, round(abs($value) / $sparkMax * 100)) }}%; background-color: {{ $value < 0 ? 'var(--abg-negative)' : ($i === $sparkLast ? $figure['sparkColor'] : 'var(--abg-border)') }}"></span>
+                    @endforeach
                 </div>
             </div>
         </div>
     </div>
 @endforeach
 
-{{-- Row 2: monthly chart --}}
+{{-- Row 2: sales vs expenses, last 12 months (bars) with the sales trend line --}}
 <div class="col-12 mb-4">
     <div class="card dashboard-card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
-                <h5 class="card-title mb-0">Sales and expenses per month</h5>
-                <div class="card-tools text-body-secondary small">Last 12 months</div>
+                <h5 class="card-title mb-0">Sales vs expenses</h5>
+                <div class="card-tools text-body-secondary small"><span id="sales-expenses-range">Last 12 months</span> · net profit under each month</div>
             </div>
             <div class="text-end">
                 <div class="sec-net {{ $monthlyTrendNet >= 0 ? 'profit' : 'loss' }}">
@@ -231,12 +340,13 @@
             </div>
         </div>
         <div class="card-body">
-            <div class="sec-legend-note">
-                <span><span class="sec-dot" style="background-color: var(--abg-profit)"></span>Profit month</span>
-                <span><span class="sec-dot" style="background-color: var(--abg-negative)"></span>Loss month</span>
+            <div class="dash-legend">
+                <span><span class="dash-legend-box" style="background-color: var(--abg-sales)"></span>Sales</span>
+                <span><span class="dash-legend-box" style="background-color: var(--abg-expense)"></span>Expenses</span>
+                <span><span class="dash-legend-line"></span>Sales trend</span>
             </div>
             <div class="dashboard-chart">
-                <canvas id="sales-expenses-chart" aria-label="Line chart of monthly sales and expenses" role="img"></canvas>
+                <canvas id="sales-expenses-chart" aria-label="Bar chart of monthly sales and expenses for the last 12 months, with a sales trend line" role="img"></canvas>
                 <div class="sec-tooltip" id="sales-expenses-tooltip"></div>
             </div>
             <script type="application/json" id="sales-expenses-data">@json($monthlyTrend)</script>
@@ -246,7 +356,7 @@
             </button>
             <table class="sec-data-table" id="sales-expenses-table">
                 <thead>
-                    <tr><th>Month</th><th>Sales</th><th>Expenses</th><th>Net</th></tr>
+                    <tr><th>Month</th><th>Sales</th><th>Expenses</th><th>Net</th><th>Sales trend</th></tr>
                 </thead>
                 <tbody id="sales-expenses-table-body"></tbody>
             </table>
@@ -271,36 +381,40 @@
             </div>
         </div>
         <div class="card-body">
-            @forelse ($salesByService['rows'] as $row)
-                <div class="sbs-row">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="sbs-dot" style="background-color: {{ $row['color'] }}"></span>
-                            <span class="fw-bold">{{ $row['name'] }}</span>
-                        </div>
-                        <div class="text-end text-nowrap">
-                            <span class="fw-bold">{{ formatAmount($row['amount']) }}</span>
-                            <span class="text-body-secondary">&middot; {{ number_format($row['share'], 1) }}%</span>
-                        </div>
-                    </div>
+            @if ($salesByService['total'] > 0)
+                <div class="dash-split mb-3" aria-hidden="true">
+                    @foreach ($salesByService['rows'] as $row)
+                        @if ($row['amount'] > 0)
+                            <span style="width: {{ round($row['share'], 2) }}%; background-color: {{ $row['color'] }}" title="{{ $row['name'] }} &middot; {{ number_format($row['share'], 1) }}%"></span>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
 
-                    @if (! $row['hasSales'])
-                        <p class="small text-body-secondary mb-0 mt-1">No sales yet in this period.</p>
-                    @else
-                        <div class="sbs-bar-track mt-2" title="{{ $row['name'] }} &middot; {{ formatAmount($row['amount']) }}">
-                            <div class="sbs-bar" style="width: {{ $salesByService['maxAmount'] > 0 ? round($row['amount'] / $salesByService['maxAmount'] * 100, 2) : 0 }}%; background-color: {{ $row['color'] }}"></div>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-start small mt-1 gap-2">
-                            <span class="text-body-secondary">
-                                {{ $row['salesCount'] }} {{ Str::plural('sale', $row['salesCount']) }}
-                                &middot; {{ number_format($row['qty']) }} pcs
-                                &middot; avg {{ formatAmount($row['average']) }} per sale
-                            </span>
-                            @if ($row['change'] !== null)
-                                <span class="sbs-change text-nowrap">vs previous period {{ $row['change'] >= 0 ? '▲' : '▼' }} {{ number_format(abs($row['change']), 0) }}%</span>
+            @forelse ($salesByService['rows'] as $row)
+                <div class="dash-svc-row">
+                    <span class="sbs-dot" style="background-color: {{ $row['color'] }}"></span>
+                    <div class="dash-svc-name">
+                        <div class="fw-bold">{{ $row['name'] }}</div>
+                        <div class="small text-body-secondary">
+                            @if ($row['hasSales'])
+                                {{ $row['salesCount'] }} {{ Str::plural('sale', $row['salesCount']) }} &middot; {{ number_format($row['qty']) }} pcs
+                            @else
+                                No sales yet in this period
                             @endif
                         </div>
-                    @endif
+                    </div>
+                    <div class="dash-svc-change small fw-bold {{ $row['change'] === null ? 'text-body-secondary' : ($row['change'] >= 0 ? 'dash-up' : 'dash-down') }}">
+                        @if ($row['change'] !== null)
+                            {{ $row['change'] >= 0 ? '▲' : '▼' }} {{ number_format(abs($row['change']), 0) }}%
+                        @elseif ($row['hasSales'])
+                            new
+                        @endif
+                    </div>
+                    <div class="dash-svc-amount">
+                        <span class="fw-bold">{{ formatAmount($row['amount']) }}</span>
+                        <span class="small text-body-secondary">{{ number_format($row['share'], 0) }}%</span>
+                    </div>
                 </div>
             @empty
                 <p class="text-body-secondary mb-0">No sales yet.</p>
@@ -314,11 +428,17 @@
         <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
                 <h5 class="card-title mb-0">Expenses by category</h5>
-                <div class="card-tools text-body-secondary small">{{ $periodLabel }} </div>
+                <div class="card-tools text-body-secondary small">{{ $periodLabel }}</div>
             </div>
             <div class="text-end">
                 <div class="sbs-total">TZS {{ formatAmount($expensesByCategory['total']) }}</div>
-                <div class="small text-body-secondary">avg TZS {{ formatAmount($expensesByCategory['averagePerMonth']) }} per month</div>
+                <div class="small text-body-secondary">
+                    @if ($expenseShareOfSales !== null)
+                        {{ $expenseShareOfSales }}% of sales
+                    @else
+                        avg TZS {{ formatAmount($expensesByCategory['averagePerMonth']) }} per month
+                    @endif
+                </div>
             </div>
         </div>
         <div class="card-body" id="expensesByCategoryBody">

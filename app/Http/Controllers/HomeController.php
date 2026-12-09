@@ -10,8 +10,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class HomeController extends Controller
 {
@@ -62,22 +62,8 @@ class HomeController extends Controller
         $expenses = $this->expensesTotal($range['start'], $range['end']);
         $previousExpenses = $this->expensesTotal($range['previousStart'], $range['previousEnd']);
 
-        $keyFigures = [
-            [
-                'title' => 'Sales',
-                'amount' => $sales,
-                'previous' => $previousSales,
-                'change' => $this->percentChange($sales, $previousSales),
-                'upIsGood' => true,
-            ],
-            [
-                'title' => 'Expenses',
-                'amount' => $expenses,
-                'previous' => $previousExpenses,
-                'change' => $this->percentChange($expenses, $previousExpenses),
-                'upIsGood' => false,
-            ],
-        ];
+        $net = $sales - $expenses;
+        $previousNet = $previousSales - $previousExpenses;
         $comparisonLabel = $range['comparisonLabel'];
 
         $monthlyTrend = $this->monthlyTrend($today);
@@ -93,6 +79,50 @@ class HomeController extends Controller
         $expensesByCategory = $this->dashboardService->expensesByCategory(
             $range['start'], $range['end'], $range['previousStart'], $range['previousEnd'], $periodMonths
         );
+        $biggestExpense = $expensesByCategory['rows'][0] ?? null;
+
+        // Key figure cards: net profit, sales, expenses. Each has a 12-month mini bar chart from $monthlyTrend.
+        $keyFigures = [
+            [
+                'title' => 'Net profit',
+                'color' => 'var(--abg-gold)',
+                'amount' => $net,
+                'previous' => $previousNet,
+                'change' => $this->percentChange($net, $previousNet),
+                'upIsGood' => true,
+                'note' => $sales > 0 ? 'Margin '.round($net / $sales * 100).'% of sales' : 'No sales yet in this period',
+                'spark' => array_map(fn (array $month) => $month['total'] - $month['expenses'], $monthlyTrend),
+                'sparkColor' => 'var(--abg-gold)',
+            ],
+            [
+                'title' => 'Sales',
+                'color' => 'var(--abg-sales)',
+                'amount' => $sales,
+                'previous' => $previousSales,
+                'change' => $this->percentChange($sales, $previousSales),
+                'upIsGood' => true,
+                'note' => $salesByService['salesCount'].' '.Str::plural('sale', $salesByService['salesCount'])
+                    .' · avg '.formatAmount($salesByService['average']),
+                'spark' => array_column($monthlyTrend, 'total'),
+                'sparkColor' => 'var(--abg-sales)',
+            ],
+            [
+                'title' => 'Expenses',
+                'color' => 'var(--abg-expense)',
+                'amount' => $expenses,
+                'previous' => $previousExpenses,
+                'change' => $this->percentChange($expenses, $previousExpenses),
+                'upIsGood' => false,
+                'note' => $biggestExpense ? 'Biggest: '.$biggestExpense['name'] : 'No expenses yet in this period',
+                'spark' => array_column($monthlyTrend, 'expenses'),
+                'sparkColor' => 'var(--abg-expense)',
+            ],
+        ];
+        $expenseShareOfSales = $sales > 0 ? round($expenses / $sales * 100) : null;
+
+        $hour = (int) CarbonImmutable::now('Africa/Dar_es_Salaam')->format('G');
+        $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+
         $cashAvailable = [
             'sales' => $this->cashService->salesTotal(),
             'operational' => $this->cashService->operationalTotal(),
@@ -100,13 +130,6 @@ class HomeController extends Controller
             'payouts' => $this->cashService->payoutsTotal(),
             'available' => $this->cashService->available(),
         ];
-
-        // Phone home: today's figures and a mixed sales+expenses feed, independent of the period switch above.
-        $todayLocalStart = CarbonImmutable::now('Africa/Dar_es_Salaam')->startOfDay()->setTimezone('UTC');
-        $todayLocalEnd = $todayLocalStart->addDay();
-        $salesToday = $this->salesTotal($todayLocalStart, $todayLocalEnd);
-        $expensesToday = $this->expensesTotal($todayLocalStart, $todayLocalEnd);
-        $todayFeed = $this->todayFeed($todayLocalStart, $todayLocalEnd);
 
         return view('home', compact(
             'period',
@@ -120,9 +143,8 @@ class HomeController extends Controller
             'expensesByCategory',
             'cashAvailable',
             'range',
-            'salesToday',
-            'expensesToday',
-            'todayFeed',
+            'expenseShareOfSales',
+            'greeting',
         ));
     }
 
@@ -299,57 +321,6 @@ class HomeController extends Controller
     }
 
     /**
-     * Phone home "Today" card: everyone's sales and expenses for today, newest first, max 6.
-     *
-     * @return Collection<int, array{kind: string, title: string, sub: string, amount: float, time: CarbonImmutable}>
-     */
-    private function todayFeed(CarbonImmutable $start, CarbonImmutable $end): Collection
-    {
-        $sales = Sale::with(['product:id,name', 'customer:id,name'])
-            ->where('created_at', '>=', $start)
-            ->where('created_at', '<', $end)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get()
-            ->map(function (Sale $sale): array {
-                $time = CarbonImmutable::parse($sale->created_at)->setTimezone('Africa/Dar_es_Salaam');
-
-                return [
-                    'kind' => 'sale',
-                    'title' => $sale->product->name ?? '(deleted product)',
-                    'sub' => 'Sale · '.$time->format('H:i').' · '.($sale->customer->name ?? 'Walk-in'),
-                    'amount' => (float) $sale->quantity * (float) $sale->selling_price,
-                    'time' => $time,
-                ];
-            });
-
-        $expenses = Expense::with('category')
-            ->where('created_at', '>=', $start)
-            ->where('created_at', '<', $end)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get()
-            ->map(function (Expense $expense): array {
-                $time = CarbonImmutable::parse($expense->created_at)->setTimezone('Africa/Dar_es_Salaam');
-
-                return [
-                    'kind' => 'expense',
-                    'title' => $expense->expense_description ?: ($expense->category->name ?? 'Expense'),
-                    'sub' => 'Expense · '.$time->format('H:i').' · '.($expense->category->name ?? '—'),
-                    'amount' => (float) $expense->amount,
-                    'time' => $time,
-                ];
-            });
-
-        return $sales->concat($expenses)
-            ->sortByDesc(fn (array $row) => $row['time'])
-            ->take(6)
-            ->values();
-    }
-
-    /**
      * Sales joined to their product. A LEFT JOIN keeps sales whose product was deleted; they count as Items.
      */
     private function salesWithProduct(CarbonImmutable $start, CarbonImmutable $end): Builder
@@ -366,11 +337,17 @@ class HomeController extends Controller
      * Items, services and expenses for each of the last 12 calendar months, oldest first,
      * ending with the current month. Always 12 months; does not follow the period switch.
      *
-     * @return list<array{label: string, items: float, services: float, total: float, expenses: float}>
+     * 'trend' is the sales trend: the average of that month's sales and the two months before it
+     * (two extra months are fetched so the first point is a full 3-month average). It is null for
+     * the current month, because that month is not finished yet.
+     *
+     * @return list<array{label: string, items: float, services: float, total: float, expenses: float, trend: ?float}>
      */
     private function monthlyTrend(CarbonImmutable $today): array
     {
-        $months = 12;
+        $shown = 12;
+        $lookback = 2;
+        $months = $shown + $lookback;
         $firstMonth = $today->startOfMonth()->subMonths($months - 1);
         $end = $today->addDay();
 
@@ -400,9 +377,16 @@ class HomeController extends Controller
                 'services' => $services,
                 'total' => $items + $services,
                 'expenses' => (float) ($expensesByMonth[$key] ?? 0),
+                'trend' => null,
             ];
         }
 
-        return $trend;
+        $lastIndex = $months - 1;
+        for ($index = $lookback; $index < $lastIndex; $index++) {
+            $window = array_slice($trend, $index - $lookback, $lookback + 1);
+            $trend[$index]['trend'] = array_sum(array_column($window, 'total')) / count($window);
+        }
+
+        return array_slice($trend, $lookback);
     }
 }

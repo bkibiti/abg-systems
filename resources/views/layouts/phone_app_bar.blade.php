@@ -15,11 +15,7 @@
 <header class="phone-app-bar d-lg-none">
     @if ($isPhoneMainTab)
         <span class="phone-app-bar-brand" aria-hidden="true">
-            @if ($logoUrl)
-                <img src="{{ $logoUrl }}" alt="" class="phone-app-bar-logo">
-            @else
-                <i class="bi bi-tools"></i>
-            @endif
+            <i class="bi bi-tools"></i>
         </span>
         <span class="phone-app-bar-title">{{ $phoneTitle }}</span>
     @else
@@ -28,11 +24,7 @@
         </a>
         <span class="phone-app-bar-title phone-app-bar-title-center">{{ $phoneTitle }}</span>
         <span class="phone-app-bar-brand phone-app-bar-brand-sm" aria-hidden="true">
-            @if ($logoUrl)
-                <img src="{{ $logoUrl }}" alt="" class="phone-app-bar-logo-sm">
-            @else
-                <i class="bi bi-tools"></i>
-            @endif
+            <i class="bi bi-tools"></i>
         </span>
     @endif
 </header>

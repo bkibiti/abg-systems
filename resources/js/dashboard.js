@@ -1,6 +1,6 @@
-import { CategoryScale, Chart, Legend, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
+import { BarController, BarElement, CategoryScale, Chart, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
 
-Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend);
+Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip);
 
 const rootStyles = getComputedStyle(document.documentElement);
 const cssVar = (name, fallback) => rootStyles.getPropertyValue(name).trim() || fallback;
@@ -10,6 +10,9 @@ const colors = {
     expenses: cssVar('--abg-expense', '#E0874E'),
     profit: cssVar('--abg-profit', '#0AAC23'),
     negative: cssVar('--abg-negative', '#B42318'),
+    gold: cssVar('--abg-gold', '#C9A13F'),
+    trend: cssVar('--abg-black', '#0B0B0B'),
+    profitText: '#1D6B62',
     grid: '#EFEBE2',
     axisText: cssVar('--abg-muted', '#5C5C5C'),
 };
@@ -35,93 +38,23 @@ function formatCompactAmount(value) {
     return `${sign}${Math.round(absolute)}`;
 }
 
-/** "#2F6B8A" + 0.08 -> "rgba(47, 107, 138, 0.08)" */
-function withAlpha(hex, alpha) {
-    const value = hex.replace('#', '');
-    const [red, green, blue] = [0, 2, 4].map((start) => parseInt(value.slice(start, start + 2), 16));
-
-    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-}
-
-const lineStyle = (color) => ({
-    borderColor: color,
-    borderWidth: 2,
-    tension: 0.3,
-    pointRadius: 0,
-    pointHoverRadius: 6,
-    pointBackgroundColor: '#FFFFFF',
-    pointBorderColor: color,
-    pointBorderWidth: 2,
-    pointHoverBackgroundColor: '#FFFFFF',
-    pointHoverBorderColor: color,
-    fill: false,
-});
-
-/**
- * Shades the gap between the Sales (dataset 0) and Expenses (dataset 1) lines: a profit-colour
- * wash for months where sales led, a loss-colour wash where expenses led. Drawn before the
- * datasets so the two lines stay crisp on top.
- */
-const marginBandPlugin = {
-    id: 'marginBand',
-    beforeDatasetsDraw(chart) {
-        const { ctx } = chart;
-        const salesPoints = chart.getDatasetMeta(0).data;
-        const expensePoints = chart.getDatasetMeta(1).data;
-        const sales = chart.data.datasets[0].data;
-        const expenses = chart.data.datasets[1].data;
-        if (!salesPoints || !expensePoints) {
-            return;
-        }
-
-        for (let i = 0; i < salesPoints.length - 1; i++) {
-            const salesStart = salesPoints[i];
-            const salesEnd = salesPoints[i + 1];
-            const expenseStart = expensePoints[i];
-            const expenseEnd = expensePoints[i + 1];
-            if (!salesStart || !salesEnd || !expenseStart || !expenseEnd) {
-                continue;
-            }
-
-            const isProfit = (sales[i] - expenses[i]) + (sales[i + 1] - expenses[i + 1]) >= 0;
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(salesStart.x, salesStart.y);
-            ctx.lineTo(salesEnd.x, salesEnd.y);
-            ctx.lineTo(expenseEnd.x, expenseEnd.y);
-            ctx.lineTo(expenseStart.x, expenseStart.y);
-            ctx.closePath();
-            ctx.fillStyle = isProfit ? withAlpha(colors.profit, 0.14) : withAlpha(colors.negative, 0.12);
-            ctx.fill();
-            ctx.restore();
-        }
-    },
-};
-
-/** A ringed dot on the latest month of each line, so "where things stand right now" doesn't need the x-axis. */
-const endMarkerPlugin = {
-    id: 'endMarker',
-    afterDatasetsDraw(chart) {
+/** Writes each month's net profit (green) or loss (red) under its month label. */
+const netLabelsPlugin = {
+    id: 'netLabels',
+    afterDraw(chart) {
+        const net = chart.options.plugins.netLabels?.values || [];
+        const xScale = chart.scales.x;
         const { ctx } = chart;
 
-        [0, 1].forEach((datasetIndex) => {
-            const points = chart.getDatasetMeta(datasetIndex).data;
-            const last = points[points.length - 1];
-            if (!last) {
-                return;
-            }
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(last.x, last.y, 6, 0, Math.PI * 2);
-            ctx.fillStyle = datasetIndex === 0 ? colors.sales : colors.expenses;
-            ctx.fill();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.stroke();
-            ctx.restore();
+        ctx.save();
+        ctx.font = `700 ${chart.width < 400 ? 10 : 11}px Archivo, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        net.forEach((value, index) => {
+            ctx.fillStyle = value >= 0 ? colors.profitText : colors.negative;
+            ctx.fillText(`${value >= 0 ? '+' : ''}${formatCompactAmount(value)}`, xScale.getPixelForValue(index), xScale.bottom + 2);
         });
+        ctx.restore();
     },
 };
 
@@ -130,30 +63,74 @@ const dataElement = document.getElementById('sales-expenses-data');
 const tooltipEl = document.getElementById('sales-expenses-tooltip');
 
 if (canvas && dataElement) {
-    const months = JSON.parse(dataElement.textContent);
+    // Phones: 12 months of paired bars don't fit, so show the last 6 months only.
+    const isPhone = window.matchMedia('(max-width: 575.98px)').matches;
+    const allMonths = JSON.parse(dataElement.textContent);
+    const months = isPhone ? allMonths.slice(-6) : allMonths;
+    const rangeLabel = document.getElementById('sales-expenses-range');
+    if (isPhone && rangeLabel) {
+        rangeLabel.textContent = 'Last 6 months';
+    }
     const labels = months.map((month) => month.label);
     const sales = months.map((month) => Number(month.total) || 0);
     const expenses = months.map((month) => Number(month.expenses) || 0);
     const net = sales.map((amount, index) => amount - expenses[index]);
+    // 3-month average of sales, from the controller; null for the current (unfinished) month.
+    const trend = months.map((month) => (month.trend === null || month.trend === undefined ? null : Number(month.trend)));
+    const lastIndex = labels.length - 1;
 
     const chart = new Chart(canvas, {
-        type: 'line',
         data: {
             labels,
             datasets: [
-                { label: 'Sales', data: sales, ...lineStyle(colors.sales) },
-                { label: 'Expenses', data: expenses, ...lineStyle(colors.expenses), borderDash: [6, 4] },
+                {
+                    type: 'line',
+                    label: 'Sales trend',
+                    data: trend,
+                    borderColor: colors.trend,
+                    borderWidth: 2.5,
+                    tension: 0.3,
+                    pointRadius: 3.5,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: '#FFFFFF',
+                    pointBorderColor: colors.trend,
+                    pointBorderWidth: 2,
+                    spanGaps: false,
+                    order: 0,
+                },
+                {
+                    type: 'bar',
+                    label: 'Sales',
+                    data: sales,
+                    // The current month is gold so "this month so far" stands out.
+                    backgroundColor: sales.map((_, index) => (index === lastIndex ? colors.gold : colors.sales)),
+                    borderRadius: 4,
+                    maxBarThickness: 22,
+                    categoryPercentage: 0.7,
+                    order: 1,
+                },
+                {
+                    type: 'bar',
+                    label: 'Expenses',
+                    data: expenses,
+                    backgroundColor: colors.expenses,
+                    borderRadius: 4,
+                    maxBarThickness: 22,
+                    categoryPercentage: 0.7,
+                    order: 1,
+                },
             ],
         },
-        plugins: [marginBandPlugin, endMarkerPlugin],
+        plugins: [netLabelsPlugin],
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { bottom: 18 } },
             interaction: { mode: 'index', intersect: false },
             scales: {
                 x: {
                     grid: { display: false },
-                    ticks: { color: colors.axisText, font: { family: 'Archivo' } },
+                    ticks: { color: colors.axisText, font: { family: 'Archivo', weight: '700' }, autoSkip: false, maxRotation: 0 },
                 },
                 y: {
                     beginAtZero: true,
@@ -162,23 +139,14 @@ if (canvas && dataElement) {
                         color: colors.axisText,
                         font: { family: 'Archivo' },
                         callback: (value) => formatCompactAmount(value),
+                        maxTicksLimit: isPhone ? 5 : 8,
                     },
                 },
             },
             plugins: {
-                legend: {
-                    position: 'top',
-                    align: 'start',
-                    // A short line sample in the legend, so the dashed Expenses line is recognisable there too
-                    labels: {
-                        usePointStyle: true,
-                        pointStyle: 'line',
-                        pointStyleWidth: 28,
-                        color: colors.axisText,
-                        font: { family: 'Archivo' },
-                    },
-                },
-                // Replaced by the custom tooltip below, which adds the computed Net.
+                legend: { display: false },
+                netLabels: { values: net },
+                // Replaced by the custom tooltip below, which adds the computed Net and the trend.
                 tooltip: { enabled: false },
             },
             onHover(event, elements) {
@@ -199,19 +167,21 @@ if (canvas && dataElement) {
                 tooltipEl.innerHTML = `
                     <div class="sec-tt-month">${labels[index]}</div>
                     <div class="sec-tt-row"><span class="sec-tt-key"><span class="sec-tt-line" style="border-color:${colors.sales}"></span>Sales</span><span class="sec-tt-val">${formatFullAmount(sales[index])}</span></div>
-                    <div class="sec-tt-row"><span class="sec-tt-key"><span class="sec-tt-line sec-tt-dashed" style="border-color:${colors.expenses}"></span>Expenses</span><span class="sec-tt-val">${formatFullAmount(expenses[index])}</span></div>
+                    <div class="sec-tt-row"><span class="sec-tt-key"><span class="sec-tt-line" style="border-color:${colors.expenses}"></span>Expenses</span><span class="sec-tt-val">${formatFullAmount(expenses[index])}</span></div>
                     <hr>
                     <div class="sec-tt-row"><span class="sec-tt-key">${netWord}</span><span class="sec-tt-val ${netClass}">${formatFullAmount(netAmount)}</span></div>
+                    ${trend[index] === null ? '' : `<div class="sec-tt-row"><span class="sec-tt-key">Sales trend</span><span class="sec-tt-val">${formatFullAmount(trend[index])}</span></div>`}
                 `;
 
-                const point = elements[0].element;
+                const x = chart.scales.x.getPixelForValue(index);
                 const chartArea = chart.chartArea;
-                let left = point.x + 14;
-                if (left + 180 > chartArea.right) {
-                    left = point.x - 194;
+                let left = x + 24;
+                if (left + 200 > chartArea.right) {
+                    left = x - 224;
                 }
+                left = Math.max(chartArea.left, left);
                 tooltipEl.style.left = `${left}px`;
-                tooltipEl.style.top = `${point.y - 10}px`;
+                tooltipEl.style.top = `${chartArea.top + 8}px`;
                 tooltipEl.style.opacity = 1;
             },
         },
@@ -237,8 +207,10 @@ if (canvas && dataElement) {
             const netCell = document.createElement('td');
             netCell.className = netClass;
             netCell.textContent = formatFullAmount(net[index]);
+            const trendCell = document.createElement('td');
+            trendCell.textContent = trend[index] === null ? '—' : formatFullAmount(trend[index]);
 
-            row.append(monthCell, salesCell, expensesCell, netCell);
+            row.append(monthCell, salesCell, expensesCell, netCell, trendCell);
             tableBody.appendChild(row);
         });
     }
